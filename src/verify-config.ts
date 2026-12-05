@@ -1,4 +1,5 @@
 import { google } from "@ai-sdk/google";
+import { isGoogleProvider } from "./agent/providerName";
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateText } from "ai";
 import { Bot } from "grammy";
@@ -323,23 +324,29 @@ export async function verifyConfig(exitOnFailure: boolean = true) {
 
 				if (process.env.AI_PROVIDER === "ollama") {
 					const base = process.env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434";
-					return `Success: Using Ollama-derived transcription endpoint (${base}/v1/audio/transcriptions, model: ${model}).`;
+					return `Success: Using Ollama-derived transcription endpoint (${base}/v1/audio/transcriptions, model: ${model}) — not probed; voice notes fail if it has no audio endpoint (no fallback). Set TRANSCRIPTION_URL to use another server.`;
 				}
 
 				if (process.env.AI_PROVIDER === "openai") {
 					const base = process.env.OPENAI_BASE_URL ?? "https://api.openai.com";
-					return `Success: Using OpenAI-derived transcription endpoint (${base}/v1/audio/transcriptions, model: ${model}).`;
+					return `Success: Using OpenAI-derived transcription endpoint (${base}/v1/audio/transcriptions, model: ${model}) — not probed; voice notes fail if it has no audio endpoint (no fallback). Set TRANSCRIPTION_URL to use another server.`;
 				}
 
-				// Default: Gemini
-				const geminiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-				if (!geminiKey) {
-					console.warn(
-						"⚠️  No transcription provider configured. Voice notes will fail unless GOOGLE_GENERATIVE_AI_API_KEY or TRANSCRIPTION_URL is set.",
-					);
-					return "Warning: No transcription provider configured. Set GOOGLE_GENERATIVE_AI_API_KEY or TRANSCRIPTION_URL.";
+				if (isGoogleProvider()) {
+					const geminiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+					if (!geminiKey) {
+						console.warn(
+							"⚠️  No transcription provider configured. Voice notes will fail unless GOOGLE_GENERATIVE_AI_API_KEY or TRANSCRIPTION_URL is set.",
+						);
+						return "Warning: No transcription provider configured. Set GOOGLE_GENERATIVE_AI_API_KEY or TRANSCRIPTION_URL.";
+					}
+					return "Success: Using Google Gemini 1.5 Flash for audio transcription (no TRANSCRIPTION_URL set).";
 				}
-				return "Success: Using Google Gemini 1.5 Flash for audio transcription (default).";
+
+				console.warn(
+					"⚠️  No transcription endpoint configured. Voice notes will fail until TRANSCRIPTION_URL is set.",
+				);
+				return "Warning: No transcription endpoint configured. Set TRANSCRIPTION_URL (e.g. a local whisper.cpp server).";
 			},
 		},
 	];

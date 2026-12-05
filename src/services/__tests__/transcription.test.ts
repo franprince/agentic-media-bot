@@ -8,7 +8,7 @@ import {
 	test,
 } from "bun:test";
 import * as ai from "ai";
-import { transcribeAudio } from "../transcription";
+import { TranscriptionUnavailableError, transcribeAudio } from "../transcription";
 
 const originalFetch = global.fetch;
 afterEach(() => {
@@ -122,20 +122,39 @@ describe("transcribeAudio – Whisper path (TRANSCRIPTION_URL explicit)", () => 
 
 	test("hard-fails when explicit TRANSCRIPTION_URL returns non-OK status", async () => {
 		mockFetchError(503, "Service Unavailable");
-		await expect(transcribeAudio(OGG_BUFFER, "audio/ogg")).rejects.toThrow(
-			"Transcription API returned status 503",
-		);
+		const err = await transcribeAudio(OGG_BUFFER, "audio/ogg").catch((e) => e);
+		expect(err).toBeInstanceOf(TranscriptionUnavailableError);
+		expect(err.message).toContain("Transcription API returned status 503");
+		expect(err.status).toBe(503);
+		expect(err.url).toBe("http://whisper.local/v1/audio/transcriptions");
+	});
+
+	test("throws TranscriptionUnavailableError when a 200 response has no text field", async () => {
+		global.fetch = mock(() =>
+			Promise.resolve(
+				new Response(JSON.stringify({ error: "bad audio" }), { status: 200 }),
+			),
+		) as any;
+		const spy = spyOn(ai, "generateText");
+		try {
+			await expect(
+				transcribeAudio(OGG_BUFFER, "audio/ogg"),
+			).rejects.toBeInstanceOf(TranscriptionUnavailableError);
+			expect(spy).not.toHaveBeenCalled();
+		} finally {
+			spy.mockRestore();
+		}
 	});
 
 	test("hard-fails when explicit TRANSCRIPTION_URL throws a network error", async () => {
 		mockFetchThrow("Connection refused");
-		await expect(transcribeAudio(OGG_BUFFER, "audio/ogg")).rejects.toThrow(
-			"Connection refused",
-		);
+		const err = await transcribeAudio(OGG_BUFFER, "audio/ogg").catch((e) => e);
+		expect(err).toBeInstanceOf(TranscriptionUnavailableError);
+		expect(err.message).toContain("Connection refused");
 	});
 });
 
-describe("transcribeAudio – Whisper path (AI_PROVIDER-derived, silent fallback)", () => {
+describe("transcribeAudio – Whisper path (AI_PROVIDER-derived, hard-fail)", () => {
 	let envSnap: EnvSnapshot;
 	let generateTextSpy: ReturnType<typeof spyOn>;
 
@@ -161,18 +180,20 @@ describe("transcribeAudio – Whisper path (AI_PROVIDER-derived, silent fallback
 		generateTextSpy.mockRestore();
 	});
 
-	test("silently falls back to Gemini when derived Ollama endpoint returns non-OK", async () => {
+	test("hard-fails when derived Ollama endpoint returns non-OK", async () => {
 		mockFetchError(500);
-		const result = await transcribeAudio(OGG_BUFFER, "audio/ogg");
-		expect(result).toBe("Gemini fallback text");
-		expect(generateTextSpy).toHaveBeenCalledTimes(1);
+		const err = await transcribeAudio(OGG_BUFFER, "audio/ogg").catch((e) => e);
+		expect(err).toBeInstanceOf(TranscriptionUnavailableError);
+		expect(err.status).toBe(500);
+		expect(generateTextSpy).not.toHaveBeenCalled();
 	});
 
-	test("silently falls back to Gemini when derived Ollama endpoint throws", async () => {
+	test("hard-fails when derived Ollama endpoint throws", async () => {
 		mockFetchThrow("ECONNREFUSED");
-		const result = await transcribeAudio(OGG_BUFFER, "audio/ogg");
-		expect(result).toBe("Gemini fallback text");
-		expect(generateTextSpy).toHaveBeenCalledTimes(1);
+		await expect(
+			transcribeAudio(OGG_BUFFER, "audio/ogg"),
+		).rejects.toBeInstanceOf(TranscriptionUnavailableError);
+		expect(generateTextSpy).not.toHaveBeenCalled();
 	});
 });
 
@@ -187,7 +208,7 @@ describe("transcribeAudio – Gemini fallback (no Whisper provider)", () => {
 			"GOOGLE_GENERATIVE_AI_API_KEY",
 		);
 		delete process.env.TRANSCRIPTION_URL;
-		delete process.env.AI_PROVIDER;
+		process.env.AI_PROVIDER = "google";
 		process.env.GOOGLE_GENERATIVE_AI_API_KEY = "fake-gemini-key";
 
 		generateTextSpy = spyOn(ai, "generateText").mockResolvedValue({
@@ -204,6 +225,23 @@ describe("transcribeAudio – Gemini fallback (no Whisper provider)", () => {
 		const result = await transcribeAudio(OGG_BUFFER, "audio/ogg");
 		expect(result).toBe("Transcribed via Gemini");
 		expect(generateTextSpy).toHaveBeenCalledTimes(1);
+	});
+
+	test("uses Gemini when AI_PROVIDER is unset and no URL is set", async () => {
+		delete process.env.AI_PROVIDER;
+		delete process.env.TRANSCRIPTION_URL;
+		const result = await transcribeAudio(OGG_BUFFER, "audio/ogg");
+		expect(result).toBe("Transcribed via Gemini");
+		expect(generateTextSpy).toHaveBeenCalledTimes(1);
+	});
+
+	test("does not use Gemini when AI_PROVIDER is anthropic and no URL is set", async () => {
+		process.env.AI_PROVIDER = "anthropic";
+		const err = await transcribeAudio(OGG_BUFFER, "audio/ogg").catch((e) => e);
+		expect(err).toBeInstanceOf(Error);
+		expect(err.message).toContain("TRANSCRIPTION_URL");
+		expect(err.message).not.toContain("GOOGLE_GENERATIVE_AI_API_KEY");
+		expect(generateTextSpy).not.toHaveBeenCalled();
 	});
 });
 
@@ -234,9 +272,9 @@ describe("transcribeAudio – no provider configured", () => {
 		restoreEnv(envSnap);
 	});
 
-	test("throws a descriptive error listing both configuration options", async () => {
+	test("throws a descriptive error naming TRANSCRIPTION_URL", async () => {
 		await expect(transcribeAudio(OGG_BUFFER, "audio/ogg")).rejects.toThrow(
-			"No valid transcription provider is configured",
+			"TRANSCRIPTION_URL",
 		);
 	});
 });

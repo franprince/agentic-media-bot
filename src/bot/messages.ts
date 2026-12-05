@@ -5,6 +5,7 @@ import { setUserName } from "../services/database.ts";
 import { transcribeAudio } from "../services/transcription";
 import { getAllowedUserIdSet } from "./auth.ts";
 import { splitTelegramMessage } from "./utils.ts";
+import { voiceFailureReply } from "./voice.ts";
 
 export function getLocalizedThinkingStatus(text: string | undefined): string {
 	const lang = detectStatusLanguage(text);
@@ -316,27 +317,15 @@ How can I help you today?
 			await handleUserText(ctx, userId, transcription, username);
 		} catch (error: any) {
 			console.error("Failed to transcribe voice note:", error);
-			let msg = error.message || "Unknown error";
-			const usingCustomTranscription =
-				!!process.env.TRANSCRIPTION_URL ||
-				process.env.AI_PROVIDER === "ollama" ||
-				process.env.AI_PROVIDER === "openai";
-			if (
-				!usingCustomTranscription &&
-				(msg.toLowerCase().includes("api key") ||
-					msg.toLowerCase().includes("apikey"))
-			) {
-				msg =
-					"API key not valid. Please ensure GOOGLE_GENERATIVE_AI_API_KEY is configured with a valid Gemini API key in your .env.local file.";
-			}
+			const reply = voiceFailureReply(error, ctx.from.language_code);
 			await ctx.api
 				.editMessageText(
 					ctx.chat.id,
 					statusMsg.message_id,
-					`❌ *Transcription failed:* ${msg}`,
+					reply,
 				)
 				.catch(() => {
-					ctx.reply(`❌ Transcription failed: ${msg}`);
+					ctx.reply(reply);
 				});
 		}
 	});

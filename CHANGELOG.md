@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.49.2] - 2026-12-05
+
+### Changed
+- **A configured transcription endpoint never falls back to Gemini**: Every transcription URL, whether set in `TRANSCRIPTION_URL` or derived from `AI_PROVIDER=ollama` or `openai`, now fails with `TranscriptionUnavailableError` when the server cannot be reached or returns an error, instead of quietly sending the audio to Gemini. The startup check, `.env.example` and the specs say the same.
+- **Gemini transcription is for the Google provider only**: Gemini 1.5 Flash transcribes voice notes only when the chat provider is Google (`AI_PROVIDER=google`, or unset, which counts as Google) and no URL is set. With any other provider and no URL, the error names `TRANSCRIPTION_URL`.
+- **Voice notes get an offline reply**: When transcription is unavailable, the bot answers "Voice transcription is offline right now. Please type your message instead." (in Spanish for Telegram users whose language code starts with "es"). The Gemini API-key hint now appears only with the Google provider (`AI_PROVIDER=google` or unset). The generic failure text no longer carries literal asterisks.
+- **Local Whisper is the documented setup**: A whisper.cpp server at `http://127.0.0.1:8178/v1/audio/transcriptions` is the documented way to transcribe locally, in `.env.example` and the specs. The startup check says a derived Ollama or OpenAI endpoint is not probed and has no fallback, and the setup script with Ollama now asks for `TRANSCRIPTION_URL`.
+- **What to do**: If you use `AI_PROVIDER=ollama` (or `openai`) and that server has no `/v1/audio/transcriptions`, set `TRANSCRIPTION_URL`, for example to a local whisper.cpp server; voice notes no longer fall back to Gemini. An unset `AI_PROVIDER` still counts as Google for transcription.
+
 ## [4.49.1] - 2026-11-24
 
 ### Fixed

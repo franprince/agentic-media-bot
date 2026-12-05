@@ -104,11 +104,12 @@ A conversational Telegram bot that controls a user's home media server stack, ca
     - The transcription result is shown inline (in italics) and then processed by the conversational agent as if the user had typed it.
     - If the audio contains no detectable speech, the user receives a friendly message instead of an empty reply.
     - **Provider selection** (priority order):
-        1. `TRANSCRIPTION_URL` — explicit Whisper-compatible endpoint. Failures are surfaced immediately (hard-fail).
-        2. Ollama-derived endpoint (`AI_PROVIDER=ollama`) — uses `OLLAMA_BASE_URL/v1/audio/transcriptions`. Failures silently fall back to Gemini.
-        3. OpenAI-derived endpoint (`AI_PROVIDER=openai`) — uses `OPENAI_BASE_URL/v1/audio/transcriptions`. Failures silently fall back to Gemini.
-        4. Google Gemini 1.5 Flash (default/fallback).
-    - **Error messaging**: API key errors are only attributed to Gemini when no custom transcription provider is active, to avoid misleading users with alternative setups.
+        1. `TRANSCRIPTION_URL` — explicit Whisper-compatible endpoint (e.g. a local whisper.cpp server at `http://127.0.0.1:8178/v1/audio/transcriptions`). Failures are surfaced immediately (hard-fail).
+        2. Ollama-derived endpoint (`AI_PROVIDER=ollama`) — uses `OLLAMA_BASE_URL/v1/audio/transcriptions`. Hard-fails; never falls back to Gemini.
+        3. OpenAI-derived endpoint (`AI_PROVIDER=openai`) — uses `OPENAI_BASE_URL/v1/audio/transcriptions`. Hard-fails; never falls back to Gemini.
+        4. Google Gemini 1.5 Flash — used only when the chat provider is Google (`AI_PROVIDER=google` or unset) and no transcription URL resolves. Any other provider with no URL gets a configuration error naming `TRANSCRIPTION_URL`.
+    - **Offline reply**: when the configured endpoint is unreachable or errors (any non-OK status, unreadable response or missing `text`), the user gets "Voice transcription is offline right now. Please type your message instead.", in Spanish for Telegram language codes starting with "es". Typed messages keep working.
+    - **Error messaging**: the Gemini API-key hint shows only when the provider is Google (`AI_PROVIDER=google` or unset); other failures show `❌ Transcription failed: <message>`.
 
 8. **LLM Personality & I18n**
     - The bot is helpful, concise, and confirms massive actions.
