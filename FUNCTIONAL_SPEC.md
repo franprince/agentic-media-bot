@@ -104,10 +104,10 @@ A conversational Telegram bot that controls a user's home media server stack, ca
     - The transcription result is shown inline (in italics) and then processed by the conversational agent as if the user had typed it.
     - If the audio contains no detectable speech, the user receives a friendly message instead of an empty reply.
     - **Provider selection** (priority order):
-        1. `TRANSCRIPTION_URL` — explicit Whisper-compatible endpoint. Failures are surfaced immediately (hard-fail).
-        2. Ollama-derived endpoint (`AI_PROVIDER=ollama`) — uses `OLLAMA_BASE_URL/v1/audio/transcriptions`. Failures silently fall back to Gemini.
-        3. OpenAI-derived endpoint (`AI_PROVIDER=openai`) — uses `OPENAI_BASE_URL/v1/audio/transcriptions`. Failures silently fall back to Gemini.
-        4. Google Gemini 1.5 Flash (default/fallback).
+        1. `TRANSCRIPTION_URL` — explicit Whisper-compatible endpoint (e.g. a local whisper.cpp server). Failures are surfaced immediately (hard-fail).
+        2. Ollama-derived endpoint (`AI_PROVIDER=ollama`) — uses `OLLAMA_BASE_URL/v1/audio/transcriptions`. Hard-fails; never falls back to Gemini.
+        3. OpenAI-derived endpoint (`AI_PROVIDER=openai`) — uses `OPENAI_BASE_URL/v1/audio/transcriptions`. Hard-fails; never falls back to Gemini.
+        4. Google Gemini 1.5 Flash — used only when `AI_PROVIDER=google` and no transcription URL resolves. Any other provider with no URL gets a configuration error naming `TRANSCRIPTION_URL`.
     - **Error messaging**: API key errors are only attributed to Gemini when no custom transcription provider is active, to avoid misleading users with alternative setups.
 
 8. **LLM Personality & I18n**

@@ -214,7 +214,7 @@ if (enableTranscription?.toLowerCase() === "y") {
 		);
 	} else {
 		// Claude does not take audio: voice notes need a Whisper-compatible
-		// endpoint, or GOOGLE_GENERATIVE_AI_API_KEY for the Gemini fallback.
+		// endpoint (Gemini applies only to AI_PROVIDER=google).
 		config.TRANSCRIPTION_URL =
 			prompt("Transcription endpoint URL (Whisper-compatible):") || "";
 	}
