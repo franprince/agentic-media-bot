@@ -93,8 +93,8 @@ fallback logic.
    Flash fallback only when `AI_PROVIDER=google`. In every other case, a missing
    or failed endpoint throws an error that names `TRANSCRIPTION_URL`.
    `verify-config.ts`'s "Audio Transcription Provider" check says the same.
-   - *Deviation from the chat-approved design, flagged to Fran:* the approved
-     design removed the fallback outright. The repo supports `AI_PROVIDER=google`
+   - Fran confirmed this on 2026-12-05. It replaces the first approved
+     version, which removed the fallback outright. The repo supports `AI_PROVIDER=google`
      for other self-hosters (see `2026-08-02-generic-distribution-onboarding`),
      and `setup.ts` offers the Google key for transcription. Keeping it for
      Google users only still guarantees this bot never calls Gemini.
