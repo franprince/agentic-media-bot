@@ -34,7 +34,14 @@ describe("voiceFailureReply", () => {
 
 	test("generic failure keeps the message", () => {
 		expect(voiceFailureReply(new Error("boom"), "es")).toBe(
-			"❌ *Transcription failed:* boom",
+			"❌ Transcription failed: boom",
+		);
+	});
+
+	test("Gemini key hint appears when AI_PROVIDER is unset", () => {
+		delete process.env.AI_PROVIDER;
+		expect(voiceFailureReply(new Error("API key not valid"), "en")).toContain(
+			"GOOGLE_GENERATIVE_AI_API_KEY",
 		);
 	});
 

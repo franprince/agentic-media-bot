@@ -1,3 +1,4 @@
+import { isGoogleProvider } from "../agent/providerName";
 import { TranscriptionUnavailableError } from "../services/transcription";
 
 const OFFLINE_ES =
@@ -20,11 +21,11 @@ export function voiceFailureReply(
 	let msg = (error instanceof Error && error.message) || "Unknown error";
 	const lower = msg.toLowerCase();
 	if (
-		process.env.AI_PROVIDER === "google" &&
+		isGoogleProvider() &&
 		(lower.includes("api key") || lower.includes("apikey"))
 	) {
 		msg =
 			"API key not valid. Please ensure GOOGLE_GENERATIVE_AI_API_KEY is configured with a valid Gemini API key in your .env.local file.";
 	}
-	return `❌ *Transcription failed:* ${msg}`;
+	return `❌ Transcription failed: ${msg}`;
 }

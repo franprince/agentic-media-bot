@@ -2,6 +2,8 @@ import { google } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { ANTHROPIC_MODEL, createAnthropicModel } from "./anthropic";
 
+export { isGoogleProvider } from "./providerName";
+
 /**
  * Single place that builds the chat models, so every call site (agent loop,
  * TMDB recommendations, verify-config) agrees on base URL, API key and

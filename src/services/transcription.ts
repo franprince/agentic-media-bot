@@ -1,5 +1,6 @@
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
+import { isGoogleProvider } from "../agent/providerName";
 
 /**
  * Thrown when a configured transcription endpoint (explicit or derived from
@@ -72,7 +73,7 @@ function mimeTypeToExtension(mimeType: string): string {
  * Provider rules:
  * 1. A resolved URL (explicit TRANSCRIPTION_URL, or derived from AI_PROVIDER=ollama|openai)
  *    is always used and hard-fails with TranscriptionUnavailableError; nothing falls through.
- * 2. With no URL and AI_PROVIDER=google, Gemini 1.5 Flash is used.
+ * 2. With no URL and the Google provider (AI_PROVIDER=google or unset), Gemini 1.5 Flash is used.
  * 3. With no URL for any other provider, a configuration error is thrown.
  *
  * @param audioBuffer The binary content of the audio file.
@@ -148,14 +149,14 @@ export async function transcribeAudio(
 		return result.text.trim();
 	}
 
-	if (process.env.AI_PROVIDER !== "google") {
+	if (!isGoogleProvider()) {
 		throw new Error(
 			"No transcription endpoint is configured. Set TRANSCRIPTION_URL " +
 				"(and optional TRANSCRIPTION_API_KEY), e.g. a local whisper.cpp server.",
 		);
 	}
 
-	// AI_PROVIDER=google with no URL: Gemini 1.5 Flash (handles native audio files)
+	// Google provider (AI_PROVIDER=google or unset) with no URL: Gemini 1.5 Flash (handles native audio files)
 	const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
 	if (!apiKey) {
 		throw new Error(

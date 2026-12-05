@@ -1,6 +1,6 @@
 # Local Whisper: transcribe voice notes on the home PC
 
-Date: 2026-12-05 · Version: 4.49.2 (planned) · Status: Approved 2026-12-05
+Date: 2026-12-05 · Version: 4.49.2 (planned) · Status: Done — 4.49.2 (2026-12-05)
 
 ## Problem
 
@@ -133,3 +133,11 @@ deploy script also rebuilds proxy-ui. Then restart `agentic-media-bot.service`.
 - Exact image tag or digest, and thread count after measuring.
 - Wording of the offline reply. It should match the bot's existing tone and
   answer in the user's language if the handler can tell.
+
+## Rollout result
+
+- Live on 2026-12-05 via `whisper.service` (127.0.0.1:8178, image pinned by digest, `ggml-large-v3-turbo-q8_0.bin`, `-t 8`).
+- A 2.5 s Spanish note ("Agregá huevos a la lista de compras.") was transcribed correctly in about 13.6 s end to end, with Groq not called.
+- With the server stopped, the bot raised `TranscriptionUnavailableError` and sent the offline reply, while typed messages kept working.
+- Speed misses the ~5 s target. The CPU takes 11–12 s for a 6.2 s clip because whisper always encodes a 30 s window. `-fa` and `-t 16` made no difference. `-ac 768` was faster (6–8.6 s) but truncates notes longer than ~15 s, so it was rejected. The Vulkan build on the UHD 750 took about 40 s and was rejected. q5_0 has not been tried.
+- Review rulings: an unset `AI_PROVIDER` counts as Google for transcription; 4xx and offline replies are not distinguished.

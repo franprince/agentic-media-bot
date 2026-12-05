@@ -227,6 +227,14 @@ describe("transcribeAudio – Gemini fallback (no Whisper provider)", () => {
 		expect(generateTextSpy).toHaveBeenCalledTimes(1);
 	});
 
+	test("uses Gemini when AI_PROVIDER is unset and no URL is set", async () => {
+		delete process.env.AI_PROVIDER;
+		delete process.env.TRANSCRIPTION_URL;
+		const result = await transcribeAudio(OGG_BUFFER, "audio/ogg");
+		expect(result).toBe("Transcribed via Gemini");
+		expect(generateTextSpy).toHaveBeenCalledTimes(1);
+	});
+
 	test("does not use Gemini when AI_PROVIDER is anthropic and no URL is set", async () => {
 		process.env.AI_PROVIDER = "anthropic";
 		const err = await transcribeAudio(OGG_BUFFER, "audio/ogg").catch((e) => e);

@@ -210,8 +210,12 @@ if (enableTranscription?.toLowerCase() === "y") {
 		);
 	} else if (config.AI_PROVIDER === "ollama") {
 		console.log(
-			"Reusing OLLAMA_BASE_URL already configured above — no further setup needed.",
+			"Ollama has no audio endpoint unless your server provides one; a local whisper.cpp server is the documented option (e.g. http://127.0.0.1:8178/v1/audio/transcriptions).",
 		);
+		config.TRANSCRIPTION_URL =
+			prompt(
+				"Transcription endpoint URL (leave empty to use the Ollama-derived endpoint):",
+			) || "";
 	} else {
 		// Claude does not take audio: voice notes need a Whisper-compatible
 		// endpoint (Gemini applies only to AI_PROVIDER=google).
